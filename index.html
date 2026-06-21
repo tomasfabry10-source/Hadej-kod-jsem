@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Heads Up! - Kdo jsem?</title>
+    <style>
+        :root {
+            --bg-dark: #121212;
+            --card-bg: #1e1e1e;
+            --primary: #00adb5;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --text: #eeeeee;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            max-width: 600px;
+            height: 100vh;
+            padding: 20px;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        p.subtitle {
+            font-size: 1rem;
+            color: #888;
+            margin-bottom: 30px;
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            width: 80%;
+            max-width: 300px;
+            margin: 10px 0;
+            transition: transform 0.1s, opacity 0.2s;
+            box-shadow: 0 4px 15px rgba(0, 173, 181, 0.3);
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Kategorie */
+        .category-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .category-btn {
+            background-color: var(--card-bg);
+            border: 2px solid #333;
+            color: var(--text);
+            padding: 20px 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .category-btn:active, .category-btn.selected {
+            border-color: var(--primary);
+            background-color: rgba(0, 173, 181, 0.1);
+        }
+
+        /* Herní obrazovka */
+        #game-screen {
+            background-color: #0f0f14;
+            justify-content: space-between;
+            padding: 40px 20px;
+        }
+
+        .game-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.2rem;
+        }
+
+        #timer {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary);
+            background: rgba(0, 173, 181, 0.1);
+            padding: 5px 15px;
+            border-radius: 20px;
+            min-width: 70px;
+        }
+
+        #score-display {
+            font-weight: 600;
+        }
+
+        .word-card {
+            background-color: var(--card-bg);
+            width: 100%;
+            height: 40vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 1px solid #222;
+            margin: 20px 0;
+        }
+
+        #current-word {
+            font-size: 3rem;
+            font-weight: 800;
+            padding: 0 10px;
+            word-wrap: break-word;
+        }
+
+        .game-controls {
+            display: flex;
+            width: 100%;
+            gap: 20px;
+        }
+
+        .control-btn {
+            flex: 1;
+            border: none;
+            padding: 20px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: white;
+            border-radius: 15px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        #btn-pass { background-color: var(--danger); }
+        #btn-correct { background-color: var(--success); }
+
+        /* Odpočet startu */
+        #countdown-display {
+            font-size: 6rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        /* Výsledky */
+        #results-screen {
+            justify-content: flex-start;
+            overflow-y: auto;
+            padding-top: 40px;
+        }
+
+        .results-container {
+            width: 100%;
+            max-height: 50vh;
+            overflow-y: auto;
+            margin: 20px 0;
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 10px;
+            text-align: left;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            border-bottom: 1px solid #2a2a2a;
+            font-size: 1.1rem;
+        }
+
+        .result-item.correct { color: var(--success); }
+        .result-item.wrong { color: var(--danger); }
+
+        #final-score {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. ÚVODNÍ OBRAZOVKA -->
+    <div id="menu-screen" class="screen active">
+        <h1>Heads Up!</h1>
+        <p class="subtitle">Polož si telefon na čelo nebo ho drž před sebou</p>
+        
+        <p style="margin-bottom: 10px; font-weight: 600;">Vyber si balíček:</p>
+        <div class="category-grid">
+            <button class="category-btn selected" onclick="selectCategory('cz')">České osobnosti</button>
+            <button class="category-btn" onclick="selectCategory('sport')">Sportovci</button>
+            <button class="category-btn" onclick="selectCategory('pop')">Filmy & Pop</button>
+            <button class="category-btn" onclick="selectCategory('world')">Historie & Svět</button>
+        </div>
+
+        <button class="btn" onclick="startCountdown()">START</button>
+    </div>
+
+    <!-- 2. ODPOČET PŘED HROU -->
+    <div id="countdown-screen" class="screen">
+        <p class="subtitle">Připrav se...</p>
+        <div id="countdown-display">3</div>
+    </div>
+
+    <!-- 3. HERNÍ OBRAZOVKA -->
+    <div id="game-screen" class="screen">
+        <div class="game-header">
+            <div id="score-display">Uhodnuto: <span id="current-score">0</span></div>
+            <div id="timer">60</div>
+        </div>
+
+        <div class="word-card">
+            <div id="current-word">NAČÍTÁNÍ...</div>
+        </div>
+
+        <div class="game-controls">
+            <button id="btn-pass" class="control-btn" onclick="handlePress(false)">NEVÍM (Skočit)</button>
+            <button id="btn-correct" class="control-btn" onclick="handlePress(true)">SPRÁVNĚ</button>
+        </div>
+    </div>
+
+    <!-- 4. VÝSLEDKY -->
+    <div id="results-screen" class="screen">
+        <h1>Konec hry!</h1>
+        <div id="final-score">0</div>
+        <p>Uhádnuté osobnosti:</p>
+        
+        <div class="results-container" id="results-list">
+            <!-- Sem se vygenerují výsledky -->
+        </div>
+
+        <button class="btn" onclick="resetGame()">Hrát znovu</button>
+    </div>
+
+    <script>
+        // DATABÁZE OSOBNOSTÍ (Celkem 100+)
+        const database = {
+            cz: [
+                "Karel Gott", "Jára Cimrman", "Jaromír Jágr", "Tomáš Garrigue Masaryk", "Jiřina Bohdalová",
+                "Jan Žižka", "Václav Havel", "Jan Ámos Komenský", "Bedřich Smetana", "Antonín Dvořák",
+                "Petr Čech", "Miloš Forman", "Vladimír Menšík", "Lucie Bílá", "Leoš Mareš",
+                "Božena Němcová", "Karel Čapek", "Alphonse Mucha", "Ema Destinnová", "Věra Čáslavská",
+                "Jan Werich", "Zdeněk Svěrák", "Jiří Bartoška", "Jaroslav Hašek", "Karel Kryl"
+            ],
+            sport: [
+                "Lionel Messi", "Cristiano Ronaldo", "Michael Jordan", "Roger Federer", "Muhammad Ali",
+                "Usain Bolt", "Michael Schumacher", "Tiger Woods", "Diego Maradona", "Pelé",
+                "Lewis Hamilton", "Novak Djoković", "Rafael Nadal", "Kobe Bryant", "LeBron James",
+                "Wayne Gretzky", "Mike Tyson", "Tom Brady", "Zinedine Zidane", "David Beckham",
+                "Erling Haaland", "Kylian Mbappé", "Max Verstappen", "Conor McGregor", "Alexandr Ovečkin"
+            ],
+            pop: [
+                "Harry Potter", "Sherlock Holmes", "Batman", "Spider-Man", "Jack Sparrow",
+                "Leonardo DiCaprio", "Brad Pitt", "Johnny Depp", "Angelina Jolie", "Tom Cruise",
+                "Michael Jackson", "Madonna", "Eminem", "Taylor Swift", "Elvis Presley",
+                "Billie Eilish", "Lady Gaga", "Rihanna", "Keanu Reeves", "Will Smith",
+                "Darth Vader", "James Bond", "Iron Man", "Shrek", "Wednesday Addams"
+            ],
+            world: [
+                "Albert Einstein", "Elon Musk", "Steve Jobs", "Bill Gates", "Julius Caesar",
+                "Kleopatra", "Napoleon Bonaparte", "Kryštof Kolumbus", "Leonardo da Vinci", "Isaac Newton",
+                "Galileo Galilei", "William Shakespeare", "Winston Churchill", "Abraham Lincoln", "Mahátma Gándhí",
+                "Nelson Mandela", "Johanka z Arku", "Alexander Veliký", "Mozart", "Beethoven",
+                "Aristoteles", "Nikola Tesla", "Marie Curie", "Marco Polo", "Buddha"
+            ]
+        };
+
+        let currentCategory = 'cz';
+        let gameWords = [];
+        let usedWords = [];
+        let score = 0;
+        let timerInterval;
+        let timeLeft = 60;
+        let gameHistory = []; // Pro uložení správně/špatně
+
+        // Výběr kategorie v menu
+        function selectCategory(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            event.target.classList.add('selected');
+        }
+
+        // 3... 2... 1... Odpočet před spuštěním
+        function startCountdown() {
+            switchScreen('countdown-screen');
+            let count = 3;
+            const display = document.getElementById('countdown-display');
+            display.innerText = count;
+
+            // Příprava slov pro hru (promíchání)
+            gameWords = [...database[currentCategory]].sort(() => Math.random() - 0.5);
+            usedWords = [];
+            score = 0;
+            gameHistory = [];
+            timeLeft = 60;
+            
+            document.getElementById('current-score').innerText = score;
+            document.getElementById('timer').innerText = timeLeft;
+
+            const interval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    display.innerText = count;
+                } else {
+                    clearInterval(interval);
+                    startGame();
+                }
+            }, 1000);
+        }
+
+        // Spuštění samotné hry
+        function startGame() {
+            switchScreen('game-screen');
+            nextWord();
+            
+            // Spuštění časomíry
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').innerText = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        // Načtení dalšího slova
+        function nextWord() {
+            if (gameWords.length === 0) {
+                // Pokud dojdou slova, vezmeme znovu ta nepoužitá / promícháme znovu
+                gameWords = [...database[currentCategory]].sort(() => Math.random() - 0.5);
+            }
+            
+            const word = gameWords.pop();
+            usedWords.push(word);
+            document.getElementById('current-word').innerText = word;
+        }
+
+        // Odbavení kliknutí (Správně / Nevím)
+        function handlePress(isCorrect) {
+            const currentWord = document.getElementById('current-word').innerText;
+            
+            if (isCorrect) {
+                score++;
+                document.getElementById('current-score').innerText = score;
+                gameHistory.push({ word: currentWord, status: 'correct' });
+            } else {
+                gameHistory.push({ word: currentWord, status: 'wrong' });
+            }
+
+            nextWord();
+        }
+
+        // Konec hry a zobrazení výsledků
+        function endGame() {
+            clearInterval(timerInterval);
+            switchScreen('results-screen');
+            
+            document.getElementById('final-score').innerText = `Skóre: ${score}`;
+            
+            const listContainer = document.getElementById('results-list');
+            listContainer.innerHTML = '';
+
+            gameHistory.forEach(item => {
+                const div = document.createElement('div');
+                div.className = `result-item ${item.status}`;
+                div.innerHTML = `
+                    <span>${item.word}</span>
+                    <span>${item.status === 'correct' ? '✓' : '✗'}</span>
+                `;
+                listContainer.appendChild(div);
+            });
+        }
+
+        // Návrat do menu
+        function resetGame() {
+            switchScreen('menu-screen');
+        }
+
+        // Přepínač obrazovek
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+    </script>
+</body>
+</html>
